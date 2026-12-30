@@ -1,4 +1,4 @@
-FROM python:3.12-slim-bookworm
+FROM python:3.12-slim-trixie
 
 # Install FFmpeg, Ghostscript, OCRmyPDF, JBIG2 encoder, and pngquant for MRC PDF compression
 RUN apt-get update && apt-get install -y --no-install-recommends \
