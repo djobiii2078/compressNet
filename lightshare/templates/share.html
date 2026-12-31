@@ -1,0 +1,78 @@
+<!doctype html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Saved @SAVED_PCT@% (@COMP_H@) - @TITLE@</title>
+  <meta property="og:title" content="@TITLE@ - @COMP_H@ (Saved @SAVED_PCT@% data!)">
+  <style>
+    *{box-sizing:border-box}
+    body{font-family:system-ui,-apple-system,sans-serif;max-width:460px;margin:14px auto;padding:0 14px;background:#f1f5f9;color:#0f172a}
+    .card{background:#fff;padding:18px;border-radius:16px;box-shadow:0 4px 20px rgba(15,23,42,.08)}
+    .hero{background:linear-gradient(135deg,#059669,#047857);color:#fff;padding:18px;border-radius:12px;text-align:center;margin-bottom:14px}
+    .hero .pct{font-size:42px;font-weight:900;line-height:1;letter-spacing:-1px}
+    .hero .sub{font-size:13px;font-weight:600;opacity:.92;margin-top:4px;text-transform:uppercase}
+    .sizes{display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,.18);padding:8px 12px;border-radius:8px;margin-top:12px;font-size:14px}
+    .old{text-decoration:line-through;opacity:.75}
+    .new{font-weight:800;font-size:16px;color:#a7f3d0}
+    .bar-bg{height:6px;background:rgba(255,255,255,.25);border-radius:99px;margin-top:8px;overflow:hidden}
+    .bar-fill{height:100%;width:@BAR_WIDTH@%;background:#a7f3d0;border-radius:99px}
+    h3{margin:0 0 12px;font-size:16px;word-break:break-word}
+    .btn{display:block;width:100%;text-align:center;padding:14px;border:0;border-radius:10px;font-weight:800;font-size:15px;cursor:pointer;text-decoration:none;margin-top:10px}
+    .btn-dl{background:#0f172a;color:#fff}
+    .btn-wa{background:#25D366;color:#fff}
+    .share-box{margin-top:14px;padding-top:14px;border-top:1px solid #e2e8f0}
+    .share-lbl{font-size:12px;font-weight:700;color:#475569;display:block}
+    .copy-row{display:flex;gap:8px;margin-top:6px}
+    .copy-row input{flex:1;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#f8fafc;color:#334155}
+    .copy-btn{padding:0 16px;background:#2563eb;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer}
+    .foot{font-size:12px;color:#64748b;text-align:center;margin-top:14px}
+    .foot a{color:#059669;font-weight:700;text-decoration:none}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="hero">
+      <div class="pct">-@SAVED_PCT@% DATA</div>
+      <div class="sub">You saved @SAVED_H@ on this file</div>
+      <div class="sizes">
+        <span>Original: <span class="old">@ORIG_H@</span></span>
+        <span>Now: <span class="new">@COMP_H@</span></span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill"></div></div>
+    </div>
+
+    <h3>@TITLE@</h3>
+    <video controls playsinline preload="metadata" style="display:@VID_DISPLAY@;width:100%;border-radius:10px;background:#000;margin-bottom:12px" src="@DL_URL@"></video>
+    <img style="display:@IMG_DISPLAY@;width:100%;border-radius:10px;margin-bottom:12px" src="@DL_URL@">
+
+    <a class="btn btn-dl" href="@DL_URL@" download>Download Ultra-Lite File (@COMP_H@)</a>
+    <a class="btn btn-wa" href="https://wa.me@">Send Directly via WhatsApp</a>
+
+    <div class="share-box">
+      <span class="share-lbl">Copy this link to share with friends &amp; groups:</span>
+      <div class="copy-row">
+        <input id="linkInput" type="text" value="@SHARE_URL@" readonly onclick="this.select()">
+        <button id="copyBtn" class="copy-btn" onclick="copyLink()">Copy Link</button>
+      </div>
+    </div>
+
+    <div class="foot">Compressed by <a href="@BASE_URL@/">LightShare</a> &bull; Shrink your own files</div>
+  </div>
+
+  <script>
+    function copyLink() {
+      const inp = document.getElementById('linkInput');
+      const btn = document.getElementById('copyBtn');
+      inp.select();
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(inp.value);
+      } else {
+        document.execCommand('copy');
+      }
+      btn.textContent = 'Copied!';
+      btn.style.background = '#059669';
+      setTimeout(() => { btn.textContent = 'Copy Link'; btn.style.background = '#2563eb'; }, 2000);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!doctype html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>LightShare + LightVideo</title>
+  <style>
+    *{box-sizing:border-box}
+    body{font-family:system-ui,-apple-system,sans-serif;max-width:460px;margin:16px auto;padding:0 14px;background:#f1f5f9;color:#0f172a}
+    .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+    .pill{background:#e0f2fe;color:#0369a1;padding:5px 11px;border-radius:99px;font-size:12px;font-weight:800}
+    .card{background:#fff;padding:18px;border-radius:14px;box-shadow:0 3px 12px rgba(0,0,0,.06);margin-bottom:14px}
+    h3{margin:0 0 10px;font-size:16px}
+    input{width:100%;padding:11px;margin:6px 0 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}
+    button{width:100%;padding:13px;background:#059669;color:#fff;border:0;border-radius:9px;font-weight:800;font-size:15px;cursor:pointer}
+    .hint{font-size:12px;color:#64748b;margin-top:6px}
+    #overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.82);backdrop-filter:blur(4px);z-index:99;align-items:center;justify-content:center;padding:20px}
+    .modal{background:#fff;padding:28px 24px;border-radius:20px;text-align:center;width:100%;max-width:340px}
+    .ring-wrap{position:relative;width:130px;height:130px;margin:0 auto 14px}
+    svg.ring{transform:rotate(-90deg);width:130px;height:130px}
+    circle.bg{fill:none;stroke:#e2e8f0;stroke-width:10}
+    circle.fg{fill:none;stroke:#059669;stroke-width:10;stroke-linecap:round;stroke-dasharray:339.292;stroke-dashoffset:339.292;transition:stroke-dashoffset .25s ease,stroke .3s}
+    .pct-txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;color:#0f172a}
+    .stage{font-weight:800;font-size:15px;color:#059669;margin-bottom:4px}
+    .substage{font-size:12px;color:#64748b}
+  </style>
+</head>
+<body>
+  <div class="top">
+    <strong style="font-size:19px">LightShare</strong>
+    <span class="pill">@TIER_NAME@ &bull; @REM@/@LIMIT@ uploads left</span>
+  </div>
+
+  <div class="card">
+    <h3>1. Shrink PDF, Photo, or Video</h3>
+    <form id="uploadForm">
+      <input type="file" id="fileInput" name="file" required>
+      <input type="text" name="custom_slug" placeholder="Custom link (optional, e.g. cours-math)" style="display:@CUSTOM_DISPLAY@">
+      <button type="submit">Compress &amp; Get Share Link</button>
+    </form>
+    <div class="hint">Limits: @MAX_FILE@MB files &bull; @MAX_VID@MB videos</div>
+  </div>
+
+  <div class="card">
+    <h3>2. Shrink YouTube / Facebook Link</h3>
+    <form id="videoForm">
+      <input type="url" id="urlInput" name="url" placeholder="https://youtu.be..." required>
+      <button type="submit" style="background:#2563eb">Extract 360p Ultra-Lite Video</button>
+    </form>
+  </div>
+
+  <div id="overlay">
+    <div class="modal">
+      <div class="ring-wrap">
+        <svg class="ring">
+          <circle class="bg" cx="65" cy="65" r="54"/>
+          <circle id="fgCircle" class="fg" cx="65" cy="65" r="54"/>
+        </svg>
+        <div id="pctTxt" class="pct-txt">0%</div>
+      </div>
+      <div id="stageTxt" class="stage">1/2 Uploading (Emission)...</div>
+      <div id="subStageTxt" class="substage">Sending packets over mobile network</div>
+    </div>
+  </div>
+
+  <script>
+    const CIRC = 2 * Math.PI * 54;
+    let compTimer = null;
+
+    function setProgress(pct, stage, sub, color='#059669') {
+      const fg = document.getElementById('fgCircle');
+      fg.style.strokeDashoffset = CIRC - (pct / 100) * CIRC;
+      fg.style.stroke = color;
+      document.getElementById('pctTxt').textContent = Math.round(pct) + '%';
+      document.getElementById('stageTxt').textContent = stage;
+      document.getElementById('stageTxt').style.color = color;
+      document.getElementById('subStageTxt').textContent = sub;
+    }
+
+    function startCompressionPhase() {
+      let p = 50;
+      setProgress(50, '2/2 Server Compression...', 'Shrinking PDF/Video up to 90%', '#2563eb');
+      compTimer = setInterval(() => {
+        if (p < 95) {
+          p += (96 - p) * 0.12;
+          setProgress(p, '2/2 Server Compression...', 'Optimizing frames & DPI on server...', '#2563eb');
+        }
+      }, 300);
+    }
+
+    document.getElementById('uploadForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const file = document.getElementById('fileInput').files[0];
+      if (!file) return;
+      document.getElementById('overlay').style.display = 'flex';
+      setProgress(0, '1/2 Uploading (Emission)...', 'Sending file to LightShare edge...');
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/upload');
+
+      xhr.upload.onprogress = (ev) => {
+        if (ev.lengthComputable) {
+          const emitPct = (ev.loaded / ev.total) * 50;
+          setProgress(emitPct, '1/2 Uploading (Emission)...', Math.round((ev.loaded / ev.total) * 100) + '% uploaded');
+          if (ev.loaded === ev.total) startCompressionPhase();
+        }
+      };
+
+      xhr.onload = () => {
+        clearInterval(compTimer);
+        const res = JSON.parse(xhr.responseText);
+        if (xhr.status === 200) {
+          setProgress(100, 'Done! Redirecting...', 'Saved ' + res.saved_pct + '% data!', '#059669');
+          setTimeout(() => { window.location.href = res.redirect; }, 400);
+        } else {
+          document.getElementById('overlay').style.display = 'none';
+          alert(res.detail || 'Upload failed');
+        }
+      };
+      xhr.send(new FormData(e.target));
+    });
+
+    document.getElementById('videoForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      document.getElementById('overlay').style.display = 'flex';
+      setProgress(25, '1/2 Fetching Video Stream...', 'Connecting to source link...', '#2563eb');
+      startCompressionPhase();
+
+      const res = await fetch('/api/video-link', { method: 'POST', body: new FormData(e.target) });
+      clearInterval(compTimer);
+      const data = await res.json();
+      if (res.ok) {
+        setProgress(100, 'Ready!', 'Ultra-lite 360p stream prepared', '#059669');
+        setTimeout(() => { window.location.href = data.redirect; }, 400);
+      } else {
+        document.getElementById('overlay').style.display = 'none';
+        alert(data.detail || 'Extraction failed');
+      }
+    });
+  </script>
+</body>
+</html>
